@@ -55,6 +55,7 @@ class MainActivity : Activity() {
                     waitingForAccessibility = false
                     GameState.enabled = true
                     status.text = "AI Gamer چالاکە — بگەڕێوە بۆ Zuu"
+                    GameState.diagnostic = "AI چالاکە — چاوەڕێی Zuu"
                 } else {
                     GameState.enabled = false
                     waitingForAccessibility = true
@@ -70,6 +71,7 @@ class MainActivity : Activity() {
                 waitingForAccessibility = false
                 GameState.enabled = false
                 status.text = "وەستاوە"
+                GameState.diagnostic = "وەستاوە"
             }
         }
         val help = TextView(this).apply {
@@ -95,13 +97,15 @@ class MainActivity : Activity() {
                 waitingForAccessibility = false
                 GameState.enabled = true
                 status.text = "Accessibility چالاکە — AI Gamer چالاک بوو"
+                GameState.diagnostic = "AI چالاکە — چاوەڕێی Zuu"
             } else {
                 status.text = "Accessibility هێشتا چالاک نەکراوە"
             }
         } else if (isGameAccessibilityEnabled()) {
-            status.text = if (GameState.enabled) "AI Gamer چالاکە" else "ئامادەیە — Accessibility چالاکە"
+            status.text = if (GameState.enabled) GameState.diagnostic else "ئامادەیە — Accessibility چالاکە"
         } else if (!GameState.enabled) {
             status.text = "وەستاوە"
         }
+        if (GameState.enabled) status.text = GameState.diagnostic
     }
 }
