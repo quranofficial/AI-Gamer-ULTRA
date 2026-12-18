@@ -75,9 +75,18 @@ class GameAccessibilityService : AccessibilityService() {
                             hardware.close()
                             wrapped?.recycle()
                             if (bitmap != null) {
-                                try { analyze(bitmap) } finally { bitmap.recycle() }
+                                try {
+                                    GameState.diagnostic = "وێنەی شاشە وەرگیرا — شیکردنەوە دەکرێت"
+                                    analyze(bitmap)
+                                } finally {
+                                    bitmap.recycle()
+                                }
+                            } else {
+                                GameState.diagnostic = "وێنەی شاشە بەتاڵە — Bitmap دروست نەبوو"
+                                Log.e(TAG, "Screenshot returned no usable bitmap")
                             }
                         } catch (e: Exception) {
+                            GameState.diagnostic = "هەڵە لە پرۆسێسکردنی وێنەی شاشە"
                             Log.e(TAG, "Screenshot processing failed", e)
                         } finally {
                             busy = false
@@ -94,6 +103,7 @@ class GameAccessibilityService : AccessibilityService() {
                 })
         } catch (e: Exception) {
             busy = false
+            GameState.diagnostic = "نەتوانرا وێنەی شاشە وەربگیرێت"
             Log.e(TAG, "takeScreenshot failed", e)
             scheduleCapture(700)
         }
@@ -109,7 +119,11 @@ class GameAccessibilityService : AccessibilityService() {
         if (!GameState.enabled) return
         val w = bitmap.width
         val h = bitmap.height
-        if (w < 100 || h < 200) return
+        if (w < 100 || h < 200) {
+            GameState.diagnostic = "قەبارەی وێنەی شاشە گونجاو نییە: ${w}x${h}"
+            logStatus("Screenshot too small: ${w}x${h}")
+            return
+        }
 
         // Use the top-left corner as a rough background reference. The game
         // must have a reasonably uniform background for this generic detector.
