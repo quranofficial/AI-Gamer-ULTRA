@@ -28,6 +28,7 @@ class GameAccessibilityService : AccessibilityService() {
     private var lastTapAt = 0L
     private var previousMovingCenter = -1f
     private var lastStatusLog = 0L
+    @Volatile private var zuuIsForeground = false
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -36,7 +37,7 @@ class GameAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        // Screen capture loop is timer-driven while START is enabled.
+        zuuIsForeground = event?.packageName?.toString() == ZUU_PACKAGE
     }
 
     private fun scheduleCapture(delay: Long = 180) {
@@ -45,7 +46,7 @@ class GameAccessibilityService : AccessibilityService() {
     }
 
     private val captureRunnable = Runnable {
-        if (!GameState.enabled || busy) {
+        if (!GameState.enabled || busy || !zuuIsForeground) {
             scheduleCapture(350)
             return@Runnable
         }
@@ -233,5 +234,8 @@ class GameAccessibilityService : AccessibilityService() {
         super.onDestroy()
     }
 
-    companion object { private const val TAG = "AIGamerVision" }
+    companion object {
+        private const val TAG = "AIGamerVision"
+        private const val ZUU_PACKAGE = "com.zuuapp.zuuapplication"
+    }
 }
