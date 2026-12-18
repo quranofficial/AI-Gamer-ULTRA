@@ -1,17 +1,31 @@
 package com.quranofficial.aigamer
 
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityManager
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 
 class MainActivity : Activity() {
     private lateinit var status: TextView
+    private var waitingForAccessibility = false
+
+    private fun isGameAccessibilityEnabled(): Boolean {
+        val manager = getSystemService(ACCESSIBILITY_SERVICE) as AccessibilityManager
+        return manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
+            .any { info ->
+                val serviceInfo = info.resolveInfo.serviceInfo
+                serviceInfo.packageName == packageName &&
+                    serviceInfo.name == GameAccessibilityService::class.java.name
+            }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val root = LinearLayout(this).apply {
@@ -27,7 +41,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
         }
         status = TextView(this).apply {
-            text = "ئامادەیە"
+            text = if (isGameAccessibilityEnabled()) "ئامادەیە — Accessibility چالاکە" else "ئامادەیە"
             textSize = 18f
             setTextColor(0xFFD7C8FF.toInt())
             gravity = Gravity.CENTER
@@ -37,21 +51,29 @@ class MainActivity : Activity() {
             text = "START"
             textSize = 20f
             setOnClickListener {
-                GameState.enabled = true
-                status.text = "چالاکە — خزمەتی Accessibility پێویستە"
-                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                if (isGameAccessibilityEnabled()) {
+                    waitingForAccessibility = false
+                    GameState.enabled = true
+                    status.text = "AI Gamer چالاکە — بگەڕێوە بۆ Zuu"
+                } else {
+                    GameState.enabled = false
+                    waitingForAccessibility = true
+                    status.text = "تکایە Accessibility ـی AI Gamer چالاک بکە"
+                    startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                }
             }
         }
         val stop = Button(this).apply {
             text = "STOP"
             textSize = 20f
             setOnClickListener {
+                waitingForAccessibility = false
                 GameState.enabled = false
                 status.text = "وەستاوە"
             }
         }
         val help = TextView(this).apply {
-            text = "START بکە، مۆڵەتی AI Gamer چالاک بکە، پاشان بگەڕێوە بۆ یارییەکە. STOP هەر کاتێک دەتەوێت کارەکە دەوەستێنێت.\n\nتێبینی: مۆدێلی ناسینەوە و ستراتیژی تایبەتی ئەم یارییە هێشتا لە قۆناغی کالیبرەکردندایە؛ ئەم وەشانە بە تەنها یاری ناکات."
+            text = "ئەگەر Accessibility پێشتر چالاک کراوە، START ڕاستەوخۆ AI چالاک دەکات و Settings ناکاتەوە. ئەگەر ناچالاکە، تەنها ئەوکاتە Settings دەکاتەوە.\n\nتێبینی: ناسینەوەی بلۆکەکانی یاری هێشتا تاقی نەکراوەتەوە لەسەر شاشەی ڕاستەقینەی Zuu."
             textSize = 14f
             setTextColor(0xFFBDB4CC.toInt())
             gravity = Gravity.CENTER
@@ -64,8 +86,22 @@ class MainActivity : Activity() {
         root.addView(help, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         setContentView(root)
     }
+
     override fun onResume() {
         super.onResume()
-        if (::status.isInitialized && !GameState.enabled) status.text = "وەستاوە"
+        if (!::status.isInitialized) return
+        if (waitingForAccessibility) {
+            if (isGameAccessibilityEnabled()) {
+                waitingForAccessibility = false
+                GameState.enabled = true
+                status.text = "Accessibility چالاکە — AI Gamer چالاک بوو"
+            } else {
+                status.text = "Accessibility هێشتا چالاک نەکراوە"
+            }
+        } else if (isGameAccessibilityEnabled()) {
+            status.text = if (GameState.enabled) "AI Gamer چالاکە" else "ئامادەیە — Accessibility چالاکە"
+        } else if (!GameState.enabled) {
+            status.text = "وەستاوە"
+        }
     }
 }
