@@ -32,12 +32,17 @@ class GameAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        GameState.diagnostic = "Accessibility پەیوەست بوو — چاوەڕێی Zuu"
         Log.i(TAG, "Accessibility controller connected")
         scheduleCapture(700)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        zuuIsForeground = event?.packageName?.toString() == ZUU_PACKAGE
+        val packageName = event?.packageName?.toString() ?: return
+        zuuIsForeground = packageName == ZUU_PACKAGE
+        if (zuuIsForeground) {
+            GameState.diagnostic = "Zuu ناسرا — چاودێری یاری دەکرێت"
+        }
     }
 
     private fun scheduleCapture(delay: Long = 180) {
@@ -47,6 +52,9 @@ class GameAccessibilityService : AccessibilityService() {
 
     private val captureRunnable = Runnable {
         if (!GameState.enabled || busy || !zuuIsForeground) {
+            if (GameState.enabled && !zuuIsForeground) {
+                GameState.diagnostic = "چاوەڕێی کردنەوەی Zuu..."
+            }
             scheduleCapture(350)
             return@Runnable
         }
@@ -79,7 +87,8 @@ class GameAccessibilityService : AccessibilityService() {
 
                     override fun onFailure(errorCode: Int) {
                         busy = false
-                        logStatus("Screen capture unavailable: $errorCode")
+                        GameState.diagnostic = "هەڵەی وێنەگرتنی ناوخۆی شاشە: $errorCode"
+                        logStatus("Screenshot unavailable: $errorCode")
                         scheduleCapture(700)
                     }
                 })
@@ -142,7 +151,8 @@ class GameAccessibilityService : AccessibilityService() {
         }
 
         if (rowData.isEmpty()) {
-            logStatus("Looking for game blocks…")
+            GameState.diagnostic = "Zuu کراوەتەوە، بەڵام بلۆکەکان نەدۆزرایەوە"
+            logStatus("No foreground bands detected")
             return
         }
 
@@ -170,7 +180,8 @@ class GameAccessibilityService : AccessibilityService() {
         }.sortedBy { it.centerY }
 
         if (candidates.size < 2) {
-            logStatus("Finding moving block and target…")
+            GameState.diagnostic = "شاشە دەبینرێت، بەڵام دوو بلۆک نەدۆزرایەوە"
+            logStatus("Need at least two block candidates")
             return
         }
 
@@ -202,10 +213,14 @@ class GameAccessibilityService : AccessibilityService() {
             val dispatched = dispatchGesture(gesture, null, null)
             if (dispatched) {
                 lastTapAt = now
+                GameState.diagnostic = "تاپ نێردرا"
                 logStatus("Tap sent at alignment")
+            } else {
+                GameState.diagnostic = "Android تاپەکەی قبوڵ نەکرد"
             }
         } else if (now - lastStatusLog > 2500) {
-            logStatus(if (aligned) "Aligned — waiting for next movement" else "Tracking blocks…")
+            GameState.diagnostic = if (aligned) "بلۆکەکان یەکسانن — چاوەڕێی جوڵە" else "بلۆکەکان دەدۆزرێنەوە"
+            logStatus(if (aligned) "Aligned — waiting for next movement" else "Tracking blocks")
         }
     }
 
@@ -216,6 +231,7 @@ class GameAccessibilityService : AccessibilityService() {
     }
 
     private fun logStatus(message: String) {
+        Log.d(TAG, message)
         val now = System.currentTimeMillis()
         if (now - lastStatusLog > 1800) {
             Log.i(TAG, message)
