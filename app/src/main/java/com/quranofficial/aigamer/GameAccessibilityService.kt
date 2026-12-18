@@ -100,15 +100,24 @@ class GameAccessibilityService : AccessibilityService() {
 
                     override fun onFailure(errorCode: Int) {
                         busy = false
-                        GameState.diagnostic = "هەڵەی وێنەگرتنی ناوخۆی شاشە: $errorCode"
-                        logStatus("Screenshot unavailable: $errorCode")
+                        val reason = when (errorCode) {
+                            1 -> "هەڵەی ناوخۆی Android"
+                            2 -> "داواکاریی وێنەگرتن زۆر خێرا بوو"
+                            3 -> "Display نەدۆزرایەوە"
+                            4 -> "Window دروست نییە"
+                            5 -> "شاشە پارێزراوە و screenshot ڕێگەپێدراو نییە"
+                            else -> "کۆدی نەناسراو"
+                        }
+                        GameState.diagnostic = "Screenshot شکستی هێنا ($errorCode): $reason"
+                        logStatus("Screenshot unavailable: $errorCode — $reason")
                         scheduleCapture(700)
                     }
                 })
         } catch (e: Exception) {
             busy = false
-            GameState.diagnostic = "نەتوانرا وێنەی شاشە وەربگیرێت"
-            Log.e(TAG, "takeScreenshot failed", e)
+            val detail = "${e.javaClass.simpleName}: ${e.message ?: "no detail"}"
+            GameState.diagnostic = "Screenshot exception: $detail"
+            Log.e(TAG, "takeScreenshot failed: $detail", e)
             scheduleCapture(700)
         }
     }
