@@ -39,9 +39,12 @@ class GameAccessibilityService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         val packageName = event?.packageName?.toString() ?: return
+        val wasForeground = zuuIsForeground
         zuuIsForeground = packageName == ZUU_PACKAGE
-        if (zuuIsForeground) {
-            GameState.diagnostic = "Zuu ناسرا — چاودێری یاری دەکرێت"
+        if (zuuIsForeground && !wasForeground) {
+            previousMovingCenter = -1f
+            GameState.diagnostic = "Zuu ناسرا — دەستپێکردنی وێنەگرتنی شاشە..."
+            Log.i(TAG, "Zuu entered foreground; screenshot loop active")
         }
     }
 
@@ -64,6 +67,7 @@ class GameAccessibilityService : AccessibilityService() {
             return@Runnable
         }
         busy = true
+        GameState.diagnostic = "Zuu ناسرا — وێنەی شاشە وەردەگیرێت..."
         try {
             takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor,
                 object : TakeScreenshotCallback {
