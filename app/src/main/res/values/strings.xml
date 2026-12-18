@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">AI Gamer ULTRA</string>
+    <string name="accessibility_description">Allows AI Gamer to perform game taps while it is enabled.</string>
+</resources>
